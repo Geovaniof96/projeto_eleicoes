@@ -1,11 +1,4 @@
 # Databricks notebook source
-# MAGIC %sql
-# MAGIC CREATE CATALOG IF NOT EXISTS eleicoes;
-# MAGIC CREATE SCHEMA  IF NOT EXISTS eleicoes.bronze;
-# MAGIC CREATE VOLUME  IF NOT EXISTS eleicoes.bronze.landing;
-
-# COMMAND ----------
-
 import os
 import re
 import shutil
@@ -16,17 +9,23 @@ from urllib.parse import urlparse
 
 import requests
 
+dbutils.widgets.text("catalogo", "eleicoes")
 dbutils.widgets.text("ano", "2024")
 dbutils.widgets.text("conjuntos", "candidatos,resultados")
 dbutils.widgets.dropdown("por_uf", "nao", ["nao", "sim"])
 
+CATALOGO  = dbutils.widgets.get("catalogo")
 ANO       = int(dbutils.widgets.get("ano"))
 CONJUNTOS = [c.strip() for c in dbutils.widgets.get("conjuntos").split(",") if c.strip()]
 POR_UF    = dbutils.widgets.get("por_uf") == "sim"
 
 API     = "https://dadosabertos.tse.jus.br/api/3/action"
-LANDING = "/Volumes/eleicoes/bronze/landing/tse"
+LANDING = f"/Volumes/{CATALOGO}/bronze/landing/tse"
 HEADERS = {"Accept-Encoding": "identity"}
+
+spark.sql(f"CREATE CATALOG IF NOT EXISTS {CATALOGO}")
+spark.sql(f"CREATE SCHEMA  IF NOT EXISTS {CATALOGO}.bronze")
+spark.sql(f"CREATE VOLUME  IF NOT EXISTS {CATALOGO}.bronze.landing")
 
 # COMMAND ----------
 
